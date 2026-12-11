@@ -1,4 +1,8 @@
 :root {
+  --pantone-aqua-splash: #a1e2da;
+  --pantone-aqua-splash-dark: #126b66;
+  --pantone-aqua-splash-container: #d9f3ee;
+  color-scheme: light;
   --font-display:
     Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
     Segoe UI Symbol, Noto Color Emoji;
@@ -9,7 +13,17 @@
 }
 
 body {
-  background-color: var(--app-background, transparent);
+  background-color: #f3f8f7;
+  accent-color: var(--pantone-aqua-splash-dark);
+}
+
+::selection {
+  background: var(--pantone-aqua-splash);
+  color: #123b3e;
+}
+
+* {
+  box-sizing: border-box;
 }
 
 #broj {

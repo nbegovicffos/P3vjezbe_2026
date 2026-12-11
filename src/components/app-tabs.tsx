@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Image } from 'react-native';
-import { useTheme } from '@/context/ThemeContext';
+
+import { useTheme } from '@/hooks/use-theme';
 
 export default function AppTabs() {
   const theme = useTheme();
@@ -9,11 +10,10 @@ export default function AppTabs() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: theme.accent.strong,
-        tabBarInactiveTintColor: theme.text.secondary,
+        tabBarActiveTintColor: theme.primaryStrong,
         tabBarStyle: {
-          backgroundColor: theme.background.elevated,
-          borderTopColor: theme.border.subtle,
+          backgroundColor: theme.backgroundElement,
+          borderTopColor: theme.border,
         },
       }}
     >
@@ -23,8 +23,6 @@ export default function AppTabs() {
           title: 'Početna',
           tabBarIcon: ({ color }) => (
             <Image
-              accessible={false}
-              importantForAccessibility="no"
               source={require('@/assets/images/tabIcons/home.png')}
               style={{ width: 24, height: 24, tintColor: color }}
             />
@@ -38,8 +36,6 @@ export default function AppTabs() {
           title: 'Rad s listama',
           tabBarIcon: ({ color }) => (
             <Image
-              accessible={false}
-              importantForAccessibility="no"
               source={require('@/assets/images/tabIcons/explore.png')}
               style={{ width: 24, height: 24, tintColor: color }}
             />

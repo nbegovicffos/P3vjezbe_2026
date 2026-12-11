@@ -10,7 +10,7 @@ export function WebBadge() {
 
   return (
     <ThemedView style={styles.container}>
-      <ThemedText type="code" themeColor="text.secondary" style={styles.versionText}>
+      <ThemedText type="code" themeColor="textSecondary" style={styles.versionText}>
         v{packageJson.version}
       </ThemedText>
     </ThemedView>
@@ -25,5 +25,9 @@ const styles = StyleSheet.create({
   },
   versionText: {
     textAlign: 'center',
+  },
+  badgeImage: {
+    width: 123,
+    aspectRatio: 123 / 24,
   },
 });

@@ -2,7 +2,12 @@ import { API_URL } from '@/constants';
 import { apiClient } from '@/services/apiClient';
 import { isAxiosError } from 'axios';
 import { Osoba } from '../../models/osoba';
+import { Kolegij } from '../../models/kolegij';
 import { IOsobaProvider } from './osobaProvider.interface';
+
+export interface KolegijUpis extends Kolegij {
+  datumDodavanja?: string;
+}
 
 interface StudentResponse {
   sifra: number;
@@ -33,7 +38,7 @@ const toOsoba = (student: StudentResponse): Osoba => ({
   sifra: Number(student.sifra),
   ime: student.ime,
   prezime: student.prezime,
-  kratkiOpis: student.jmbag,
+  jmbag: student.jmbag,
 });
 
 export class ApiOsobaProvider implements IOsobaProvider {
@@ -105,7 +110,7 @@ export class ApiOsobaProvider implements IOsobaProvider {
       {
         ime: osoba.ime,
         prezime: osoba.prezime,
-        jmbag: osoba.kratkiOpis,
+        jmbag: osoba.jmbag,
       },
       {
         headers: {
@@ -138,18 +143,29 @@ export class ApiOsobaProvider implements IOsobaProvider {
   }
 
   async updateOsoba(osoba: Osoba): Promise<boolean> {
-    const { sifra, ...podaci } = osoba;
-
-    const response = await apiClient.put(`${API_URL}/put`, podaci, {
-      params: { sifra },
-      headers: {
-        accept: 'text/html',
-        'Content-Type': 'application/json',
+    const response = await apiClient.put(
+      `${API_URL}/put`,
+      {
+        ime: osoba.ime,
+        prezime: osoba.prezime,
+        jmbag: osoba.jmbag,
       },
-    });
+      {
+        params: { sifra: osoba.sifra },
+        headers: {
+          accept: 'text/plain',
+          'Content-Type': 'application/json',
+        },
+        validateStatus: (status) => status < 500,
+      }
+    );
 
-    if (response.status === 200) this.legacyStudents = null;
-    return response.status === 200;
+    if (response.status !== 200) {
+      throw new Error(this.getStudentErrorMessage(response.data, response.status));
+    }
+
+    this.legacyStudents = null;
+    return true;
   }
 
   async deleteOsoba(sifra: number): Promise<boolean> {
@@ -165,4 +181,62 @@ export class ApiOsobaProvider implements IOsobaProvider {
   async reloadDataFromJSON(): Promise<void> {
     // API provider has no local data to reload.
   }
+
+  async getKolegiji(sifraStudent: number): Promise<KolegijUpis[]> {
+    const response = await apiClient.get<KolegijUpis[]>(`${API_URL}/getKolegiji`, {
+      params: { sifraStudent },
+    });
+    return response.data.map((kolegij) => ({
+      ...kolegij,
+      sifra: Number(kolegij.sifra),
+    }));
+  }
+
+  async upisiNaKolegij(sifraStudent: number, sifraKolegij: number): Promise<void> {
+    const response = await apiClient.post(
+      `${API_URL}/upisiNaKolegij`,
+      null,
+      {
+        params: { sifraStudent, sifraKolegij },
+        validateStatus: (status) => status < 500,
+      }
+    );
+    if (response.status !== 201 && response.status !== 200) {
+      throw new Error(this.getEnrollmentError(response.data, response.status));
+    }
+  }
+
+  async ispisiSaKolegija(sifraStudent: number, sifraKolegij: number): Promise<void> {
+    const response = await apiClient.delete(`${API_URL}/ispisiSaKolegija`, {
+      params: { sifraStudent, sifraKolegij },
+      validateStatus: (status) => status < 500,
+    });
+    if (response.status !== 200) {
+      throw new Error(this.getEnrollmentError(response.data, response.status));
+    }
+  }
+
+  private getEnrollmentError(data: unknown, status: number): string {
+    if (typeof data === 'string' && data.trim()) return data;
+    if (data && typeof data === 'object') {
+      const message = Object.values(data).find(
+        (value): value is string => typeof value === 'string' && value.trim().length > 0
+      );
+      if (message) return message;
+    }
+    return `Poslužitelj je vratio pogrešku (${status}).`;
+  }
+
+  private getStudentErrorMessage(data: unknown, status: number): string {
+    if (status === 401) return 'Prijava je istekla. Prijavite se ponovno.';
+    if (typeof data === 'string' && data.trim()) return data;
+    if (data && typeof data === 'object') {
+      const message = Object.values(data).find(
+        (value): value is string => typeof value === 'string' && value.trim().length > 0
+      );
+      if (message) return message;
+    }
+    return `Poslužitelj je odbio ažuriranje studenta (${status}).`;
+  }
+
 }

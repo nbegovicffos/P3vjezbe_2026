@@ -1,9 +1,10 @@
 import { IZVOR } from '@/constants';
 import { Osoba } from '../models/osoba';
 import { ApiOsobaProvider } from './providers/apiOsobaProvider';
-import type { OsobaPage } from './providers/apiOsobaProvider';
+import type { KolegijUpis, OsobaPage } from './providers/apiOsobaProvider';
 import { LocalOsobaProvider } from './providers/localOsobaProvider';
 import { IOsobaProvider } from './providers/osobaProvider.interface';
+import { getStudentPhotoUris } from './studentPhotoStorage';
 
 class OsobaFacade {
   private apiProvider: ApiOsobaProvider;
@@ -23,10 +24,17 @@ class OsobaFacade {
     // }
   }
 
+  private async includeStudentPhotos(osobe: Osoba[]): Promise<Osoba[]> {
+    const photos = await getStudentPhotoUris(osobe.map(({ sifra }) => sifra));
+    return osobe.map((osoba) => ({
+      ...osoba,
+      photoUri: photos[String(osoba.sifra)],
+    }));
+  }
 
   async getOsobe(): Promise<{ izvor: string; data: Osoba[] }> {
     const { provider, izvor } = await this.getProvider();
-    const data = await provider.getOsobe();
+    const data = await this.includeStudentPhotos(await provider.getOsobe());
     return { izvor: izvor, data };
   }
 
@@ -36,7 +44,8 @@ class OsobaFacade {
     search: string,
     refresh = false
   ): Promise<OsobaPage> {
-    return this.apiProvider.getOsobePage(page, size, search, refresh);
+    const result = await this.apiProvider.getOsobePage(page, size, search, refresh);
+    return { ...result, data: await this.includeStudentPhotos(result.data) };
   }
 
   async addOsoba(osoba: Osoba): Promise<{ izvor: string; data: Osoba }> {
@@ -64,8 +73,21 @@ class OsobaFacade {
 
   async getOsobaBySifra(sifra: number): Promise<{ izvor: string; data: Osoba | null }> {
     const { provider, izvor } = await this.getProvider();
-    const data = await provider.getOsobaBySifra(sifra);
+    const osoba = await provider.getOsobaBySifra(sifra);
+    const data = osoba ? (await this.includeStudentPhotos([osoba]))[0] : null;
     return { izvor: izvor, data };
+  }
+
+  getKolegiji(sifraStudent: number): Promise<KolegijUpis[]> {
+    return this.apiProvider.getKolegiji(sifraStudent);
+  }
+
+  upisiNaKolegij(sifraStudent: number, sifraKolegij: number): Promise<void> {
+    return this.apiProvider.upisiNaKolegij(sifraStudent, sifraKolegij);
+  }
+
+  ispisiSaKolegija(sifraStudent: number, sifraKolegij: number): Promise<void> {
+    return this.apiProvider.ispisiSaKolegija(sifraStudent, sifraKolegij);
   }
 
 }

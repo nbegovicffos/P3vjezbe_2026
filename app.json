@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E2F3F4",
+        "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -30,9 +30,17 @@
     "plugins": [
       "expo-router",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Aplikacija koristi vaše fotografije kako biste postavili sliku studenta.",
+          "cameraPermission": "Aplikacija koristi kameru za snimanje fotografije studenta.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
-          "backgroundColor": "#85CED1",
+          "backgroundColor": "#208AEF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
@@ -40,12 +48,6 @@
       "expo-sqlite",
       "expo-image",
       "expo-status-bar",
-      [
-        "expo-navigation-bar",
-        {
-          "enforceContrast": false
-        }
-      ],
       "expo-web-browser"
     ],
     "experiments": {

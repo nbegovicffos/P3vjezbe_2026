@@ -23,7 +23,7 @@ class OsobaRepositoryWeb {
       sifra: sifra,
       ime: osoba.ime,
       prezime: osoba.prezime,
-      kratkiOpis: osoba.kratkiOpis || ''
+      jmbag: osoba.jmbag,
     };
 
     osobe.push(novaOsoba);

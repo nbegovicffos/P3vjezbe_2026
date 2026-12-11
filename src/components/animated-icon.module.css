@@ -1,5 +1,5 @@
 .expoLogoBackground {
-  background-image: linear-gradient(180deg, var(--accent-primary), var(--accent-strong));
+  background-image: linear-gradient(180deg, #86ced1, #176f73);
   border-radius: 40px;
   width: 128px;
   height: 128px;

@@ -1,42 +1,28 @@
 import { useAuth } from '@/context/authContext';
-import { useTheme } from '@/context/ThemeContext';
+import { useTheme } from '@/hooks/use-theme';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { AuthService } from '@/services/authService';
-import { Button } from '@/components/button';
-import { Card } from '@/components/card';
-import { Input } from '@/components/input';
-import { ScreenContainer } from '@/components/screen-container';
-import { ThemedText } from '@/components/themed-text';
 import { Link, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  type TextInputInstance,
-  View,
-} from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function LoginScreen() {
-  const router = useRouter();
   const theme = useTheme();
-  const passwordInput = useRef<TextInputInstance>(null);
+  const router = useRouter();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState('');
+
   const { login } = useAuth();
 
   useEffect(() => {
     let active = true;
     AuthService.isAuthenticated()
-      .then((authenticated) => {
-        if (authenticated && active) router.replace('/(tabs)');
+      .then((auth) => {
+        if (auth && active) router.replace('/(tabs)');
       })
-      .catch((error: unknown) => {
-        console.error('Unable to check authentication status.', error);
-      });
+      .catch(() => undefined);
     return () => {
       active = false;
     };
@@ -44,139 +30,206 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     if (!username.trim() || !password.trim()) {
-      setMessage('Unesite korisničko ime i lozinku za prijavu.');
+      Alert.alert('Greška', 'Molimo unesite korisničko ime i lozinku');
       return;
     }
 
     setLoading(true);
-    setMessage('');
     try {
       await login(username, password);
       router.replace('/(tabs)');
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Prijava nije uspjela. Pokušajte ponovno.');
+    } catch (error: any) {
+      Alert.alert('Greška', error.message || 'Pogrešno korisničko ime ili lozinka');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <ScreenContainer>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.content}>
-            <ThemedText type="overline" themeColor="accent.strong">
-              P3 VJEŽBE
-            </ThemedText>
-            <ThemedText type="h1" style={styles.title}>Dobrodošli</ThemedText>
-            <ThemedText themeColor="text.secondary">
-              Prijavite se za nastavak.
-            </ThemedText>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <View style={styles.themeRow}>
+        <ThemeToggle compact />
+      </View>
+      <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
+        <View style={styles.content}>
+          <View style={[styles.brandMark, { backgroundColor: theme.primaryContainer }]}>
+            <Text style={[styles.brandText, { color: theme.primaryStrong }]}>P3</Text>
+          </View>
+          <Text style={[styles.eyebrow, { color: theme.primaryStrong }]}>PROGRAMIRANJE 3</Text>
+          <Text style={[styles.title, { color: theme.text }]}>Dobrodošli.</Text>
+          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+            Prijavite se i nastavite upravljati svojim kolegijima.
+          </Text>
 
-            <Card style={[styles.form, { backgroundColor: theme.surface.card }]}>
-              <Input
-                label="Korisničko ime"
+          <View
+            style={[
+              styles.formCard,
+              { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+            ]}
+          >
+            <View style={styles.inputContainer}>
+              <Text style={[styles.label, { color: theme.text }]}>Korisničko ime</Text>
+              <TextInput
+                style={[
+                  styles.input,
+                  {
+                    color: theme.text,
+                    backgroundColor: theme.background,
+                    borderColor: theme.border,
+                  },
+                ]}
                 value={username}
                 onChangeText={setUsername}
-                placeholder="Unesite korisničko ime"
+                placeholder="Korisničko ime"
+                placeholderTextColor={theme.textSecondary}
                 autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="username"
-                returnKeyType="next"
-                onSubmitEditing={() => passwordInput.current?.focus()}
               />
-              <Input
-                ref={passwordInput}
-                label="Lozinka"
+            </View>
+
+            <View style={styles.inputContainer}>
+              <Text style={[styles.label, { color: theme.text }]}>Lozinka</Text>
+              <TextInput
+                style={[
+                  styles.input,
+                  {
+                    color: theme.text,
+                    backgroundColor: theme.background,
+                    borderColor: theme.border,
+                  },
+                ]}
                 value={password}
                 onChangeText={setPassword}
                 placeholder="Unesite lozinku"
+                placeholderTextColor={theme.textSecondary}
                 secureTextEntry
-                autoComplete="current-password"
-                returnKeyType="done"
-                onSubmitEditing={handleLogin}
               />
-              {message ? (
-                <ThemedText
-                  accessibilityLiveRegion="polite"
-                  themeColor="status.error"
-                  type="caption"
-                >
-                  {message}
-                </ThemedText>
-              ) : null}
-              <Button
-                title="Prijavi se"
-                loading={loading}
-                onPress={handleLogin}
-                accessibilityHint="Prijavljuje vas u sustav za upravljanje osobama"
-              />
-            </Card>
-
-            <View style={styles.registerRow}>
-              <ThemedText themeColor="text.secondary">
-                Nemate korisnički račun?
-              </ThemedText>
-              <Link href="/registracija" asChild>
-                <Pressable
-                  accessibilityRole="link"
-                  accessibilityLabel="Registrirajte se"
-                  accessibilityHint="Otvara obrazac za registraciju"
-                  disabled={loading}
-                  style={styles.link}
-                >
-                  <ThemedText type="linkPrimary" themeColor="accent.strong">
-                    Registrirajte se
-                  </ThemedText>
-                </Pressable>
-              </Link>
             </View>
+
+            <TouchableOpacity
+              style={[styles.button, { backgroundColor: theme.primary }, loading && styles.buttonDisabled]}
+              onPress={handleLogin}
+              disabled={loading}
+            >
+              <Text style={[styles.buttonText, { color: theme.onPrimary }]}>
+                {loading ? 'Prijava...' : 'Prijavi se'}
+              </Text>
+            </TouchableOpacity>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </ScreenContainer>
+
+          <View style={styles.registrationLinkContainer}>
+            <Text style={[styles.registrationPrompt, { color: theme.textSecondary }]}>Nemate korisnički račun?</Text>
+            <Link href="/registracija" asChild>
+              <TouchableOpacity disabled={loading}>
+                <Text style={[styles.registrationLink, { color: theme.primaryStrong }]}>Registrirajte se</Text>
+              </TouchableOpacity>
+            </Link>
+          </View>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: {
+  container: {
     flex: 1,
   },
-  scrollContent: {
+  themeRow: {
+    alignItems: 'flex-end',
+    paddingHorizontal: 20,
+    paddingTop: 8,
+  },
+  scrollContainer: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 20,
   },
   content: {
     width: '100%',
-    maxWidth: 480,
+    maxWidth: 460,
     alignSelf: 'center',
-    gap: 12,
+    padding: 24,
   },
-  title: {
-    marginTop: 8,
-  },
-  form: {
-    marginTop: 16,
-    padding: 20,
-    gap: 18,
-  },
-  registerRow: {
-    flexDirection: 'row',
+  brandMark: {
+    alignSelf: 'flex-start',
+    width: 52,
+    height: 52,
     alignItems: 'center',
     justifyContent: 'center',
-    flexWrap: 'wrap',
-    gap: 4,
+    borderRadius: 18,
+    marginBottom: 18,
   },
-  link: {
-    minHeight: 48,
+  brandText: {
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  eyebrow: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.4,
+    marginBottom: 8,
+  },
+  title: {
+    fontSize: 36,
+    fontWeight: '800',
+    letterSpacing: -1,
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 15,
+    lineHeight: 23,
+    marginBottom: 28,
+  },
+  formCard: {
+    padding: 20,
+    borderWidth: 1,
+    borderRadius: 22,
+    shadowColor: '#173F3B',
+    shadowOpacity: 0.06,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 2,
+  },
+  inputContainer: {
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  input: {
+    borderWidth: 1,
+    borderRadius: 13,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    fontSize: 16,
+  },
+  button: {
+    padding: 15,
+    borderRadius: 14,
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  buttonDisabled: {
+    opacity: 0.65,
+  },
+  buttonText: {
+    color: '#123B3E',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  registrationLinkContainer: {
+    flexDirection: 'column',
     justifyContent: 'center',
-    paddingHorizontal: 4,
+    alignItems: 'center',
+    gap: 2,
+    marginTop: 24,
+  },
+  registrationPrompt: {
+    fontSize: 14,
+  },
+  registrationLink: {
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

@@ -1,23 +1,22 @@
 import { Link, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import {
+  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
-  type TextInputInstance,
+  Text,
+  TextInput,
+  TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
-import { Card } from '@/components/card';
-import { Input } from '@/components/input';
-import { ScreenContainer } from '@/components/screen-container';
-import { ThemedText } from '@/components/themed-text';
-import { useTheme } from '@/context/ThemeContext';
-import { AuthService, RegistrationError, type RegisterCredentials } from '@/services/authService';
+import { AuthService, RegistrationError, RegisterCredentials } from '@/services/authService';
+import { useTheme } from '@/hooks/use-theme';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 type RegisterField = keyof RegisterCredentials;
 
@@ -29,9 +28,9 @@ const fields: { key: RegisterField; label: string; placeholder: string }[] = [
 ];
 
 export default function RegistrationScreen() {
-  const router = useRouter();
   const theme = useTheme();
-  const inputRefs = useRef<Partial<Record<RegisterField, TextInputInstance | null>>>({});
+  const router = useRouter();
+  const inputRefs = useRef<Partial<Record<RegisterField, ComponentRef<typeof TextInput> | null>>>({});
   const [values, setValues] = useState<RegisterCredentials>({
     ime: '',
     prezime: '',
@@ -60,7 +59,9 @@ export default function RegistrationScreen() {
           )
         ) as Partial<Record<RegisterField, string>>;
         setFieldErrors(validFieldErrors);
-        if (Object.keys(validFieldErrors).length === 0) setMessage(error.message);
+        if (Object.keys(validFieldErrors).length === 0) {
+          setMessage(error.message);
+        }
       } else {
         setMessage('Registracija nije uspjela. Pokušajte ponovno.');
       }
@@ -71,107 +72,116 @@ export default function RegistrationScreen() {
 
   if (registered) {
     return (
-      <ScreenContainer style={styles.successScreen}>
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        <View style={styles.themeRow}><ThemeToggle compact /></View>
         <View style={styles.successContent}>
-          <ThemedText type="h1">Registracija uspješna</ThemedText>
-          <ThemedText themeColor="text.secondary">
-            Sada se možete prijaviti svojim korisničkim imenom i lozinkom.
-          </ThemedText>
-          <Button title="Idi na prijavu" onPress={() => router.replace('/login')} />
+          <View style={[styles.brandMark, { backgroundColor: theme.primaryContainer }]}>
+            <Text style={[styles.brandText, { color: theme.primaryStrong }]}>P3</Text>
+          </View>
+          <Text style={[styles.title, { color: theme.text }]}>Registracija uspješna</Text>
+          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>Sada se možete prijaviti svojim korisničkim imenom i lozinkom.</Text>
+          <TouchableOpacity style={[styles.button, { backgroundColor: theme.primary }]} onPress={() => router.replace('/login')}>
+            <Text style={[styles.buttonText, { color: theme.onPrimary }]}>Idi na prijavu</Text>
+          </TouchableOpacity>
         </View>
-      </ScreenContainer>
+      </SafeAreaView>
     );
   }
 
   return (
-    <ScreenContainer>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        <View style={styles.themeRow}><ThemeToggle compact /></View>
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={styles.scrollContainer}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.content}>
-            <ThemedText type="h1">Registracija</ThemedText>
-            <ThemedText themeColor="text.secondary">
-              Kreirajte korisnički račun.
-            </ThemedText>
+          <View
+            style={[
+              styles.content,
+              { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+            ]}
+          >
+            <View style={[styles.brandMark, { backgroundColor: theme.primaryContainer }]}>
+              <Text style={[styles.brandText, { color: theme.primaryStrong }]}>P3</Text>
+            </View>
+            <Text style={[styles.eyebrow, { color: theme.primaryStrong }]}>PROGRAMIRANJE 3</Text>
+            <Text style={[styles.title, { color: theme.text }]}>Registracija</Text>
+            <Text style={[styles.subtitle, { color: theme.textSecondary }]}>Kreirajte korisnički račun</Text>
 
-            <Card style={[styles.form, { backgroundColor: theme.surface.card }]}>
-              {fields.map(({ key, label, placeholder }, index) => {
-                const nextField = fields[index + 1]?.key;
-                return (
-                  <Input
-                    key={key}
+            {fields.map(({ key, label, placeholder }, index) => {
+              const nextField = fields[index + 1]?.key;
+              return (
+                <View key={key} style={styles.inputContainer}>
+                  <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
+                  <TextInput
                     ref={(ref) => {
                       inputRefs.current[key] = ref;
                     }}
-                    label={label}
+                    style={[
+                      styles.input,
+                      {
+                        color: theme.text,
+                        backgroundColor: theme.backgroundElement,
+                        borderColor: fieldErrors[key] ? theme.danger : theme.border,
+                      },
+                      fieldErrors[key] ? styles.inputError : null,
+                    ]}
                     value={values[key]}
-                    error={fieldErrors[key]}
                     onChangeText={(value) => {
                       setValues((current) => ({ ...current, [key]: value }));
                       setFieldErrors((current) => ({ ...current, [key]: undefined }));
                       setMessage('');
                     }}
                     placeholder={placeholder}
+                    placeholderTextColor={theme.textSecondary}
                     autoCapitalize={key === 'korisnickoIme' || key === 'lozinka' ? 'none' : 'words'}
                     autoCorrect={false}
                     secureTextEntry={key === 'lozinka'}
                     textContentType={key === 'lozinka' ? 'newPassword' : 'none'}
-                    autoComplete={
-                      key === 'lozinka' ? 'new-password' :
-                        key === 'korisnickoIme' ? 'username' : 'off'
-                    }
                     returnKeyType={nextField ? 'next' : 'done'}
                     onSubmitEditing={() => {
                       if (nextField) inputRefs.current[nextField]?.focus();
                       else handleRegister();
                     }}
-                    editable={!isLoading}
                   />
-                );
-              })}
+                  {fieldErrors[key] ? (
+                    <Text style={styles.fieldError}>{fieldErrors[key]}</Text>
+                  ) : null}
+                </View>
+              );
+            })}
 
-              {message ? (
-                <ThemedText
-                  accessibilityLiveRegion="polite"
-                  themeColor="status.error"
-                  type="caption"
-                >
-                  {message}
-                </ThemedText>
-              ) : null}
+            {message ? <Text style={styles.errorMessage}>{message}</Text> : null}
 
-              <Button
-                title="Registriraj se"
-                loading={isLoading}
-                onPress={handleRegister}
-                accessibilityHint="Stvara novi korisnički račun"
-              />
-            </Card>
+            <TouchableOpacity
+              style={[styles.button, { backgroundColor: theme.primary }, isLoading && styles.buttonDisabled]}
+              onPress={handleRegister}
+              disabled={isLoading}
+              accessibilityRole="button"
+            >
+              {isLoading ? (
+                <ActivityIndicator color={theme.onPrimary} />
+              ) : (
+                <Text style={[styles.buttonText, { color: theme.onPrimary }]}>Registriraj se</Text>
+              )}
+            </TouchableOpacity>
 
-            <View style={styles.loginRow}>
-              <ThemedText themeColor="text.secondary">Već imate račun?</ThemedText>
+            <View style={styles.loginLinkContainer}>
+              <Text style={[styles.registrationPrompt, { color: theme.textSecondary }]}>Već imate račun?</Text>
               <Link href="/login" asChild>
-                <Pressable
-                  accessibilityRole="link"
-                  accessibilityLabel="Prijavite se"
-                  accessibilityHint="Otvara obrazac za prijavu"
-                  style={styles.link}
-                >
-                  <ThemedText type="linkPrimary" themeColor="accent.strong">
-                    Prijavite se
-                  </ThemedText>
-                </Pressable>
+                <TouchableOpacity>
+                  <Text style={[styles.registrationLink, { color: theme.primaryStrong }]}>Prijavite se</Text>
+                </TouchableOpacity>
               </Link>
             </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </ScreenContainer>
+    </SafeAreaView>
   );
 }
 
@@ -179,42 +189,117 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  scrollContent: {
+  container: {
+    flex: 1,
+  },
+  themeRow: {
+    alignItems: 'flex-end',
+    paddingHorizontal: 20,
+    paddingTop: 8,
+  },
+  scrollContainer: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 20,
   },
   content: {
     width: '100%',
-    maxWidth: 480,
+    maxWidth: 460,
     alignSelf: 'center',
-    gap: 12,
-  },
-  form: {
-    marginTop: 16,
-    padding: 20,
-    gap: 16,
-  },
-  loginRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 4,
-  },
-  link: {
-    minHeight: 48,
-    paddingHorizontal: 4,
-    justifyContent: 'center',
-  },
-  successScreen: {
-    justifyContent: 'center',
+    padding: 24,
+    borderRadius: 22,
+    borderWidth: 1,
   },
   successContent: {
+    flex: 1,
+    justifyContent: 'center',
     width: '100%',
-    maxWidth: 480,
+    maxWidth: 460,
     alignSelf: 'center',
-    padding: 20,
-    gap: 20,
+    padding: 24,
+  },
+  brandMark: {
+    alignSelf: 'flex-start',
+    width: 52,
+    height: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 18,
+    marginBottom: 18,
+  },
+  brandText: {
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  eyebrow: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.4,
+    marginBottom: 8,
+  },
+  title: {
+    fontSize: 32,
+    fontWeight: '800',
+    letterSpacing: -0.7,
+    marginBottom: 10,
+  },
+  subtitle: {
+    fontSize: 16,
+    lineHeight: 23,
+    marginBottom: 32,
+  },
+  inputContainer: {
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  input: {
+    borderWidth: 1,
+    borderRadius: 13,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    fontSize: 16,
+  },
+  inputError: {
+    borderColor: '#C53D4B',
+  },
+  fieldError: {
+    color: '#C53D4B',
+    fontSize: 13,
+    marginTop: 5,
+  },
+  errorMessage: {
+    color: '#C53D4B',
+    fontSize: 14,
+    marginBottom: 12,
+  },
+  button: {
+    padding: 15,
+    borderRadius: 14,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  buttonDisabled: {
+    opacity: 0.65,
+  },
+  buttonText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  loginLinkContainer: {
+    flexDirection: 'column',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 2,
+    marginTop: 24,
+  },
+  registrationPrompt: {
+    fontSize: 14,
+  },
+  registrationLink: {
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

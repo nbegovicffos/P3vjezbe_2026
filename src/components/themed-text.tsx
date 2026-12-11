@@ -1,69 +1,27 @@
-import { StyleSheet, Text, type TextProps } from 'react-native';
+import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
 
-import { useTheme } from '@/context/ThemeContext';
-import { typography, type ThemeColor } from '@/theme/tokens';
-
-export type { ThemeColor } from '@/theme/tokens';
-
-export type ThemedTextType =
-  | 'display'
-  | 'h1'
-  | 'h2'
-  | 'h3'
-  | 'body'
-  | 'caption'
-  | 'overline'
-  | 'metric'
-  | 'default'
-  | 'title'
-  | 'small'
-  | 'smallBold'
-  | 'subtitle'
-  | 'link'
-  | 'linkPrimary'
-  | 'code';
+import { Fonts, ThemeColor } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
-  type?: ThemedTextType;
+  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
   themeColor?: ThemeColor;
 };
 
-export function ThemedText({
-  style,
-  type = 'body',
-  themeColor = 'text.primary',
-  ...rest
-}: ThemedTextProps) {
+export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
-  const colors: Record<ThemeColor, string> = {
-    'text.primary': theme.text.primary,
-    'text.secondary': theme.text.secondary,
-    'text.inverse': theme.text.inverse,
-    'accent.primary': theme.accent.primary,
-    'accent.strong': theme.accent.strong,
-    'status.success': theme.status.success,
-    'status.warning': theme.status.warning,
-    'status.error': theme.status.error,
-    'status.info': theme.status.info,
-  };
-  const color = colors[themeColor];
 
   return (
     <Text
-      allowFontScaling
-      maxFontSizeMultiplier={1.35}
       style={[
-        { color },
-        type === 'display' && styles.display,
-        (type === 'h1' || type === 'title') && styles.h1,
-        type === 'h2' && styles.h2,
-        (type === 'h3' || type === 'subtitle') && styles.h3,
-        (type === 'body' || type === 'default') && styles.body,
-        (type === 'caption' || type === 'small') && styles.caption,
-        (type === 'overline' || type === 'smallBold') && styles.overline,
-        type === 'metric' && styles.metric,
+        { color: theme[themeColor ?? 'text'] },
+        type === 'default' && styles.default,
+        type === 'title' && styles.title,
+        type === 'small' && styles.small,
+        type === 'smallBold' && styles.smallBold,
+        type === 'subtitle' && styles.subtitle,
         type === 'link' && styles.link,
-        type === 'linkPrimary' && styles.linkPrimary,
+        type === 'linkPrimary' && [styles.linkPrimary, { color: theme.primaryStrong }],
         type === 'code' && styles.code,
         style,
       ]}
@@ -73,32 +31,42 @@ export function ThemedText({
 }
 
 const styles = StyleSheet.create({
-  display: typography.display,
-  h1: typography.h1,
-  h2: typography.h2,
-  h3: typography.h3,
-  body: typography.body,
-  caption: typography.caption,
-  overline: {
-    ...typography.overline,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
+  small: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: 500,
   },
-  metric: {
-    ...typography.body,
-    fontVariant: ['tabular-nums'],
+  smallBold: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: 700,
+  },
+  default: {
+    fontSize: 16,
+    lineHeight: 24,
+    fontWeight: 500,
+  },
+  title: {
+    fontSize: 48,
+    fontWeight: 600,
+    lineHeight: 52,
+  },
+  subtitle: {
+    fontSize: 32,
+    lineHeight: 44,
+    fontWeight: 600,
   },
   link: {
-    ...typography.body,
-    textDecorationLine: 'underline',
+    lineHeight: 30,
+    fontSize: 14,
   },
   linkPrimary: {
-    ...typography.body,
-    fontWeight: '700',
+    lineHeight: 30,
+    fontSize: 14,
   },
   code: {
-    fontFamily: 'monospace',
+    fontFamily: Fonts.mono,
+    fontWeight: Platform.select({ android: 700 }) ?? 500,
     fontSize: 12,
-    lineHeight: 18,
   },
 });

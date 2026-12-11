@@ -1,30 +1,16 @@
 import { View, type ViewProps } from 'react-native';
 
-import { useTheme } from '@/context/ThemeContext';
+import { ThemeColor } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
-export type ThemeSurface =
-  | 'background.primary'
-  | 'background.elevated'
-  | 'surface.card'
-  | 'surface.input'
-  | 'surface.modal'
-  | 'accent.muted';
+export type ThemedViewProps = ViewProps & {
+  lightColor?: string;
+  darkColor?: string;
+  type?: ThemeColor;
+};
 
-interface ThemedViewProps extends ViewProps {
-  type?: ThemeSurface;
-}
-
-export function ThemedView({ style, type = 'background.primary', ...props }: ThemedViewProps) {
+export function ThemedView({ style, lightColor, darkColor, type, ...otherProps }: ThemedViewProps) {
   const theme = useTheme();
-  const backgrounds = {
-    'background.primary': theme.background.primary,
-    'background.elevated': theme.background.elevated,
-    'surface.card': theme.surface.card,
-    'surface.input': theme.surface.input,
-    'surface.modal': theme.surface.modal,
-    'accent.muted': theme.accent.muted,
-  };
-  const backgroundColor = backgrounds[type];
 
-  return <View {...props} style={[{ backgroundColor }, style]} />;
+  return <View style={[{ backgroundColor: theme[type ?? 'background'] }, style]} {...otherProps} />;
 }

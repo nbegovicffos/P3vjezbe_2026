@@ -38,17 +38,11 @@ export const TabButton = forwardRef<
   TabTriggerSlotProps
 >(({ children, isFocused, ...props }, ref) => {
   return (
-    <Pressable
-      ref={ref}
-      {...props}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: isFocused }}
-      style={({ pressed }) => pressed && styles.pressed}
-    >
+    <Pressable ref={ref} {...props} style={({ pressed }) => pressed && styles.pressed}>
       <ThemedView
-        type={isFocused ? 'accent.muted' : 'surface.card'}
+        type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
         style={styles.tabButtonView}>
-        <ThemedText type="small" themeColor={isFocused ? 'accent.strong' : 'text.secondary'}>
+        <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
           {children}
         </ThemedText>
       </ThemedView>
@@ -63,7 +57,7 @@ export const CustomTabList = forwardRef<
 >((props, ref) => {
   return (
     <View ref={ref} {...props} style={styles.tabListContainer}>
-      <ThemedView type="surface.card" style={styles.innerContainer}>
+      <ThemedView type="backgroundElement" style={styles.innerContainer}>
         <ThemedText type="smallBold" style={styles.brandText}>
           P3 vježbe 
         </ThemedText>
@@ -101,13 +95,9 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   tabButtonView: {
-    minWidth: 48,
-    minHeight: 48,
     paddingVertical: Spacing.one,
     paddingHorizontal: Spacing.three,
     borderRadius: Spacing.three,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   externalPressable: {
     flexDirection: 'row',

@@ -1,13 +1,14 @@
-import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
+  Image,
   Modal,
   Platform,
-  Pressable,
   StyleSheet,
   TextInput,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,12 +16,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { WebBadge } from '@/components/web-badge';
-import { Skeleton, SkeletonCard } from '@/components/skeleton';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 import { AnimatedFAB } from '@/components/animatedFAB';
+import { ThemeToggle } from '@/components/theme-toggle';
 import osobeJson from '@/data/osobe.json';
 import { Osoba } from '@/models/osoba';
 import { osobaFacade } from '@/services/osobaFacade';
@@ -32,13 +32,11 @@ export default function TabTwoScreen() {
     bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
   };
   const theme = useTheme();
-  const reduceMotion = useReducedMotion();
   const router = useRouter();
 
   const [osobe, setOsobe] = useState<Osoba[]>([]);
   const [izvor, setIzvor] = useState<string>('');
   const [search, setSearch] = useState('');
-  const [searchFocused, setSearchFocused] = useState(false);
   const [screenFocused, setScreenFocused] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -153,31 +151,22 @@ export default function TabTwoScreen() {
   const contentPlatformStyle = Platform.select({
     android: {
       paddingBottom: insets.bottom + 80,
-      paddingLeft: insets.left + Spacing.four,
-      paddingRight: insets.right + Spacing.four,
     },
     web: {
       paddingBottom: Spacing.six,
-      paddingHorizontal: Spacing.four,
     },
     ios: {
       paddingBottom: insets.bottom + 80,
-      paddingLeft: insets.left + Spacing.four,
-      paddingRight: insets.right + Spacing.four,
     },
   });
 
   return (
-    <View style={[styles.mainContainer, { backgroundColor: theme.background.primary }]}>
+    <View style={[styles.mainContainer, { backgroundColor: theme.background }]}>
       <ThemedView
         style={[
           styles.container,
           styles.listHeader,
-          {
-            paddingTop: insets.top,
-            paddingLeft: insets.left + Spacing.four,
-            paddingRight: insets.right + Spacing.four,
-          },
+          Platform.OS === 'ios' ? { paddingTop: insets.top } : null,
         ]}
       >
         <View style={styles.titleContainer}>
@@ -186,51 +175,31 @@ export default function TabTwoScreen() {
           </ThemedText>
 
           <View style={styles.headerRightActions}>
+            <ThemeToggle compact />
             {izvor ? (
-              <View style={[styles.badgeContainer, { backgroundColor: theme.accent.muted }]}>
-                <ThemedText themeColor="accent.strong" style={styles.badgeText}>
-                  Izvor: {izvor}
-                </ThemedText>
+              <View style={styles.badgeContainer}>
+                <ThemedText style={[styles.badgeText, { color: theme.primaryStrong }]}>Izvor: {izvor}</ThemedText>
               </View>
             ) : null}
 
             {osobe.length === 0 && !isLoading && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Učitaj osobe iz JSON datoteke"
-                accessibilityHint="Vraća početni popis osoba"
-                style={[
-                  styles.restoreButton,
-                  {
-                    backgroundColor: theme.status.successBackground,
-                    borderColor: theme.status.success,
-                  },
-                ]}
+              <TouchableOpacity
+                style={styles.restoreButton}
+                activeOpacity={0.8}
                 onPress={Platform.OS === 'web' ? handleRestoreFromJSONWeb : handleRestoreFromJSONMemorija}
               >
-                <ThemedText themeColor="status.success" style={styles.restoreButtonText}>
-                  Učitaj iz JSON
-                </ThemedText>
-              </Pressable>
+                <ThemedText style={styles.restoreButtonText}>Učitaj iz JSON</ThemedText>
+              </TouchableOpacity>
             )}
 
             {Platform.OS === 'web' && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Osvježi popis osoba"
-                style={[
-                  styles.restoreButton,
-                  {
-                    backgroundColor: theme.status.successBackground,
-                    borderColor: theme.status.success,
-                  },
-                ]}
+              <TouchableOpacity
+                style={styles.restoreButton}
+                activeOpacity={0.8}
                 onPress={onRefresh}
               >
-                <ThemedText themeColor="status.success" style={styles.restoreButtonText}>
-                  Osvježi podatke
-                </ThemedText>
-              </Pressable>
+                <ThemedText style={styles.restoreButtonText}>Osvježi podatke</ThemedText>
+              </TouchableOpacity>
             )}
           </View>
         </View>
@@ -239,33 +208,18 @@ export default function TabTwoScreen() {
           value={search}
           onChangeText={setSearch}
           placeholder="Pretraži ime ili prezime"
-          placeholderTextColor={theme.text.secondary}
-          accessibilityLabel="Pretraži osobe"
-          accessibilityHint="Filtrira popis prema imenu ili prezimenu"
-          allowFontScaling
-          maxFontSizeMultiplier={1.35}
+          placeholderTextColor={theme.textSecondary}
           returnKeyType="search"
           style={[
             styles.searchInput,
             {
-              backgroundColor: theme.surface.input,
-              borderColor: searchFocused ? theme.border.focus : theme.border.subtle,
-              borderWidth: searchFocused ? 2 : 1,
-              color: theme.text.primary,
+              color: theme.text,
+              backgroundColor: theme.backgroundElement,
+              borderColor: theme.backgroundSelected,
             },
           ]}
-          onFocus={() => setSearchFocused(true)}
-          onBlur={() => setSearchFocused(false)}
         />
-        {listError ? (
-          <ThemedText
-            accessibilityLiveRegion="polite"
-            themeColor="status.error"
-            style={styles.errorText}
-          >
-            {listError}
-          </ThemedText>
-        ) : null}
+        {listError ? <ThemedText style={styles.errorText}>{listError}</ThemedText> : null}
       </ThemedView>
 
       <FlatList
@@ -275,70 +229,56 @@ export default function TabTwoScreen() {
           const inicijali = `${osoba.ime?.[0] || ''}${osoba.prezime?.[0] || ''}`.toUpperCase();
 
           return (
-            <View style={[styles.cardWrapper, { shadowColor: theme.text.primary }]}>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              style={styles.cardWrapper}
+              onPress={() => {
+                router.push({
+                  pathname: '/(stack)/osoba-edit',
+                  params: { sifra: osoba.sifra },
+                });
+              }}
+            >
               <View
                 style={[
                   styles.card,
-                  { backgroundColor: theme.surface.card, borderColor: theme.border.subtle },
+                  {
+                    backgroundColor:
+                      theme.backgroundElement || 'rgba(150, 150, 150, 0.05)',
+                  },
                 ]}
               >
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Uredi osobu ${osoba.ime} ${osoba.prezime}`}
-                  accessibilityHint="Otvara obrazac za uređivanje"
-                  style={styles.cardPressable}
-                  onPress={() => {
-                    router.push({
-                      pathname: '/(stack)/osoba-edit',
-                      params: { sifra: osoba.sifra },
-                    });
-                  }}
-                >
-                  <View
-                    accessible={false}
-                    style={[styles.avatar, { backgroundColor: theme.accent.muted }]}
-                  >
-                    <ThemedText accessible={false} themeColor="accent.strong" style={styles.avatarText}>
-                      {inicijali}
-                    </ThemedText>
-                  </View>
+                <View style={styles.avatar}>
+                  {osoba.photoUri ? (
+                    <Image
+                      source={{ uri: osoba.photoUri }}
+                      style={styles.avatarImage}
+                      accessibilityLabel={`Fotografija studenta ${osoba.ime} ${osoba.prezime}`}
+                    />
+                  ) : (
+                    <ThemedText style={styles.avatarText}>{inicijali}</ThemedText>
+                  )}
+                </View>
 
-                  <View accessible={false} style={styles.cardInfo}>
-                    <ThemedText accessible={false} style={styles.nameText} numberOfLines={2}>
-                      {osoba.ime} {osoba.prezime}
-                    </ThemedText>
-                    <ThemedText
-                      accessible={false}
-                      type="metric"
-                      themeColor="text.secondary"
-                      style={styles.subText}
-                    >
-                      Šifra: #{osoba.sifra}
-                    </ThemedText>
-                  </View>
-                </Pressable>
+                <View style={styles.cardInfo}>
+                  <ThemedText style={[styles.nameText, { color: theme.text }]} numberOfLines={2}>
+                    {osoba.ime} {osoba.prezime}
+                  </ThemedText>
+                  <ThemedText style={styles.subText}>Šifra: #{osoba.sifra}</ThemedText>
+                </View>
 
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Obriši osobu ${osoba.ime} ${osoba.prezime}`}
-                  accessibilityHint="Traži potvrdu prije brisanja"
-                  hitSlop={4}
-                  style={[styles.deleteButton, { backgroundColor: theme.status.errorBackground }]}
+                <TouchableOpacity
+                  style={styles.deleteButton}
+                  activeOpacity={0.6}
                   onPress={(event) => {
                     event.stopPropagation();
                     setSelectedOsobaForDelete(osoba);
                   }}
                 >
-                  <ThemedText
-                    accessible={false}
-                    themeColor="status.error"
-                    style={styles.deleteIconText}
-                  >
-                    ✕
-                  </ThemedText>
-                </Pressable>
+                  <ThemedText style={styles.deleteIconText}>✕</ThemedText>
+                </TouchableOpacity>
               </View>
-            </View>
+            </TouchableOpacity>
           );
         }}
         style={styles.scrollView}
@@ -355,51 +295,48 @@ export default function TabTwoScreen() {
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             {isLoading ? (
-              <View style={styles.skeletonList}>
-                <SkeletonCard />
-                <SkeletonCard />
-                <SkeletonCard />
-              </View>
+              <ActivityIndicator size="small" color={theme.primaryStrong} />
             ) : (
-              <ThemedText themeColor="text.secondary" style={styles.emptyText}>
-                Nema pronađenih osoba.
-              </ThemedText>
+              <ThemedText style={styles.emptyText}>Nema pronađenih osoba.</ThemedText>
             )}
           </View>
         }
         ListFooterComponent={
           <View style={styles.listFooter}>
-            {loadingMore ? <Skeleton style={styles.loadingMore} /> : null}
+            {loadingMore ? <ActivityIndicator size="small" color={theme.primaryStrong} /> : null}
             {Platform.OS === 'web' ? <WebBadge /> : null}
           </View>
         }
       />
 
-      <AnimatedFAB href="/osoba-add" text="Dodaj osobu" icon="+" />
+      {/* Floating Action Button */}
+      <AnimatedFAB 
+        href="/osoba-add" 
+        text="Dodaj osobu" 
+        icon="➕" 
+      />
+
 
       <Modal
         transparent
         visible={!!selectedOsobaForDelete}
-        animationType={reduceMotion ? 'none' : 'fade'}
+        animationType="fade"
         onRequestClose={() => setSelectedOsobaForDelete(null)}
       >
-        <View style={[styles.modalOverlay, { backgroundColor: theme.overlay.modal }]}>
+        <View style={styles.modalOverlay}>
           <View
             style={[
               styles.modalContent,
-              { backgroundColor: theme.surface.modal },
+              { backgroundColor: theme.backgroundElement || '#ffffff' },
             ]}
-            accessibilityViewIsModal
           >
-            <View style={[styles.modalIconContainer, { backgroundColor: theme.status.warningBackground }]}>
-              <ThemedText accessible={false} style={styles.modalIcon}>⚠️</ThemedText>
+            <View style={styles.modalIconContainer}>
+              <ThemedText style={styles.modalIcon}>⚠️</ThemedText>
             </View>
 
-            <ThemedText accessibilityRole="header" style={styles.modalTitle}>
-              Potvrda brisanja
-            </ThemedText>
+            <ThemedText style={styles.modalTitle}>Potvrda brisanja</ThemedText>
             
-            <ThemedText themeColor="text.secondary" style={styles.modalMessage}>
+            <ThemedText style={styles.modalMessage}>
               Jeste li sigurni da želite obrisati osobu{' '}
               <ThemedText style={{ fontWeight: 'bold' }}>
                 {selectedOsobaForDelete?.ime} {selectedOsobaForDelete?.prezime}
@@ -408,39 +345,25 @@ export default function TabTwoScreen() {
             </ThemedText>
 
             <View style={styles.modalActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Odustani od brisanja"
-                style={[
-                  styles.modalButton,
-                  { backgroundColor: theme.background.primary, borderColor: theme.border.subtle },
-                ]}
+              <TouchableOpacity
+                style={[styles.modalButton, styles.cancelButton]}
+                activeOpacity={0.7}
                 onPress={() => setSelectedOsobaForDelete(null)}
               >
                 <ThemedText style={styles.cancelButtonText}>Odustani</ThemedText>
-              </Pressable>
+              </TouchableOpacity>
 
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Potvrdi brisanje osobe"
-                style={[
-                  styles.modalButton,
-                  { backgroundColor: theme.status.errorBackground, borderColor: theme.status.error },
-                ]}
+              <TouchableOpacity
+                style={[styles.modalButton, styles.confirmButton]}
+                activeOpacity={0.8}
                 onPress={() => {
                   if (selectedOsobaForDelete) {
-                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
-                      .catch((error: unknown) => {
-                        console.warn('Haptic feedback is unavailable.', error);
-                      });
                     executeDelete(selectedOsobaForDelete.sifra);
                   }
                 }}
               >
-                <ThemedText themeColor="status.error" style={styles.confirmButtonText}>
-                  Obriši
-                </ThemedText>
-              </Pressable>
+                <ThemedText style={styles.confirmButtonText}>Obriši</ThemedText>
+              </TouchableOpacity>
             </View>
           </View>
         </View>
@@ -476,10 +399,8 @@ const styles = StyleSheet.create({
   },
   titleContainer: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: Spacing.two,
     paddingVertical: Spacing.five,
   },
   headerTitle: {
@@ -493,6 +414,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   badgeContainer: {
+    backgroundColor: 'rgba(134, 206, 209, 0.16)',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -500,40 +422,41 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 12,
     fontWeight: '600',
+    color: '#126B66',
   },
   restoreButton: {
+    backgroundColor: '#27785D',
     paddingHorizontal: 10,
     paddingVertical: 4,
-    minHeight: 48,
-    minWidth: 48,
-    borderWidth: 1,
-    justifyContent: 'center',
     borderRadius: 12,
   },
   restoreButtonText: {
     fontSize: 12,
     fontWeight: '600',
+    color: '#FFFFFF',
   },
   cardWrapper: {
     alignSelf: 'stretch',
     width: '100%',
     marginBottom: Spacing.three,
     borderRadius: 16,
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
+    shadowOpacity: 0.05,
     shadowRadius: 10,
     elevation: 2,
   },
   searchInput: {
     width: '100%',
-    minHeight: 48,
     borderWidth: 1,
+    borderColor: 'rgba(150, 150, 150, 0.3)',
     borderRadius: 12,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     marginBottom: Spacing.three,
   },
   errorText: {
+    color: '#FF3B30',
     marginBottom: Spacing.three,
   },
   listFooter: {
@@ -545,25 +468,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: Spacing.four,
     borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  cardPressable: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    minHeight: 48,
+    borderWidth: Platform.OS === 'ios' ? 0 : 1,
+    borderColor: 'rgba(150, 150, 150, 0.12)',
   },
   avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(134, 206, 209, 0.16)',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: Spacing.three,
   },
   avatarText: {
+    color: '#126B66',
     fontWeight: '700',
     fontSize: 16,
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 22,
   },
   cardInfo: {
     flex: 1,
@@ -580,17 +505,20 @@ const styles = StyleSheet.create({
   },
   subText: {
     fontSize: 12,
+    opacity: 0.5,
     marginTop: 2,
   },
   deleteButton: {
-    minWidth: 48,
-    minHeight: 48,
-    borderRadius: 24,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 59, 48, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: Spacing.two,
   },
   deleteIconText: {
+    color: '#FF3B30',
     fontSize: 14,
     fontWeight: 'bold',
   },
@@ -601,16 +529,34 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 14,
+    opacity: 0.5,
   },
-  skeletonList: {
-    width: '100%',
+  fab: {
+    position: 'absolute',
+    right: 20,
+    backgroundColor: '#A1E2DA',
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#126B66',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 8,
+    zIndex: 100,
   },
-  loadingMore: {
-    width: 120,
-    height: 16,
+  fabIcon: {
+    color: '#FFFFFF',
+    fontSize: 28,
+    fontWeight: '300',
+    marginTop: -2,
   },
+  /* Modal stilovi */
   modalOverlay: {
     flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: Spacing.four,
@@ -621,6 +567,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: Spacing.five,
     alignItems: 'center',
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.2,
     shadowRadius: 20,
@@ -630,6 +577,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
+    backgroundColor: 'rgba(255, 149, 0, 0.15)',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: Spacing.three,
@@ -645,6 +593,7 @@ const styles = StyleSheet.create({
   modalMessage: {
     fontSize: 14,
     textAlign: 'center',
+    opacity: 0.7,
     lineHeight: 20,
     marginBottom: Spacing.five,
   },
@@ -655,18 +604,23 @@ const styles = StyleSheet.create({
   },
   modalButton: {
     flex: 1,
-    minHeight: 48,
     paddingVertical: 12,
-    borderWidth: 1,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  cancelButton: {
+    backgroundColor: 'rgba(150, 150, 150, 0.15)',
   },
   cancelButtonText: {
     fontWeight: '600',
     fontSize: 14,
   },
+  confirmButton: {
+    backgroundColor: '#FF3B30',
+  },
   confirmButtonText: {
+    color: '#FFFFFF',
     fontWeight: '600',
     fontSize: 14,
   },

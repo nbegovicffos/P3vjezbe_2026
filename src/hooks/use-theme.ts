@@ -1,1 +1,10 @@
-export { useTheme } from '@/context/ThemeContext';
+/**
+ * Learn more about light and dark modes:
+ * https://docs.expo.dev/guides/color-schemes/
+ */
+
+import { useThemeMode } from '@/context/themeContext';
+
+export function useTheme() {
+  return useThemeMode().theme;
+}
